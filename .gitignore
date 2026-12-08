@@ -1,0 +1,17 @@
+# SwiftPM & local app build artifacts
+.build/
+.swiftpm/
+build/
+*.xcodeproj/
+*.xcworkspace/
+
+# Nix build outputs
+result
+result-*
+
+# macOS & editor clutter
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
