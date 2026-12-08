@@ -75,6 +75,19 @@ public final class AppState: ObservableObject {
     @Published public var hideUnusedExtraKeys: Bool {
         didSet {
             UserDefaults.standard.set(hideUnusedExtraKeys, forKey: "hud.hideUnusedExtras")
+            onPanelSizeChanged?()
+        }
+    }
+    @Published public var showHeaderBar: Bool {
+        didSet {
+            UserDefaults.standard.set(showHeaderBar, forKey: "hud.showHeaderBar")
+            onPanelSizeChanged?()
+        }
+    }
+    @Published public var showBackgroundPanel: Bool {
+        didSet {
+            UserDefaults.standard.set(showBackgroundPanel, forKey: "hud.showBackgroundPanel")
+            onPanelSizeChanged?()
         }
     }
     @Published public var triLayerEnabled: Bool {
@@ -117,6 +130,8 @@ public final class AppState: ObservableObject {
         self.selectedPreset = preset
         self.mirrorRightHalf = mirror
         self.hideUnusedExtraKeys = defaults.object(forKey: "hud.hideUnusedExtras") as? Bool ?? true
+        self.showHeaderBar = defaults.object(forKey: "hud.showHeaderBar") as? Bool ?? true
+        self.showBackgroundPanel = defaults.object(forKey: "hud.showBackgroundPanel") as? Bool ?? false
         self.triLayerEnabled = defaults.object(forKey: "hud.triLayer") as? Bool ?? true
         self.keycodeVersionOverride = KeycodeVersion(rawValue: defaults.string(forKey: "hud.keycodeVersion") ?? "") ?? .auto
         self.layerNames = defaults.stringArray(forKey: "hud.layerNames") ?? ["Base", "Lower", "Raise", "Adjust", "Layer 4", "Layer 5", "Layer 6", "Layer 7"]

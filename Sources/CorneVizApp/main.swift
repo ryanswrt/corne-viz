@@ -143,9 +143,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func updatePanelGeometry() {
         let size = HUDView.preferredPanelSize(
-            for: state.layout,
+            for: state.visibleKeys,
             scale: state.hudScale,
-            showUnlockBanner: state.vialUnlockState.isLocked
+            showHeader: state.showHeaderBar,
+            showUnlockBanner: state.vialUnlockState.isLocked,
+            showBackgroundPanel: state.showBackgroundPanel
         )
         panel.updateSize(size)
     }
@@ -212,6 +214,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         clickThrough.state = state.isClickThrough ? .on : .off
         clickThrough.target = self
         menu.addItem(clickThrough)
+
+        let showHeader = NSMenuItem(
+            title: "Show Compact Header Pill",
+            action: #selector(toggleShowHeaderAction),
+            keyEquivalent: ""
+        )
+        showHeader.state = state.showHeaderBar ? .on : .off
+        showHeader.target = self
+        menu.addItem(showHeader)
+
+        let solidBg = NSMenuItem(
+            title: "Solid Background Panel",
+            action: #selector(toggleBackgroundPanelAction),
+            keyEquivalent: ""
+        )
+        solidBg.state = state.showBackgroundPanel ? .on : .off
+        solidBg.target = self
+        menu.addItem(solidBg)
 
         // Visibility Behavior submenu
         let visMenu = NSMenu()
@@ -363,6 +383,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func toggleHUDAction() { state.isHUDVisible.toggle() }
     @objc private func toggleClickThroughAction() { state.isClickThrough.toggle() }
+    @objc private func toggleShowHeaderAction() { state.showHeaderBar.toggle() }
+    @objc private func toggleBackgroundPanelAction() { state.showBackgroundPanel.toggle() }
     @objc private func clearPreviewLayer() { state.manualPreviewLayer = nil }
     @objc private func resetLayerAction() { state.resetLayerState() }
     @objc private func toggleHideExtras() { state.hideUnusedExtraKeys.toggle() }

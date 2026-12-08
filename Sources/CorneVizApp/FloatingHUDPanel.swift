@@ -24,7 +24,7 @@ public final class FloatingHUDPanel: NSPanel {
         ]
         self.isOpaque = false
         self.backgroundColor = .clear
-        self.hasShadow = true
+        self.hasShadow = false
         self.isMovableByWindowBackground = true
         self.hidesOnDeactivate = false
         self.animationBehavior = .none

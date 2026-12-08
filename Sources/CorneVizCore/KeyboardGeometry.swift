@@ -66,6 +66,11 @@ public struct KeyboardLayout: Equatable, Codable, Sendable {
 
     /// Computes tight bounding box in key units, accounting for rotated keys.
     public var bounds: (minX: Double, minY: Double, maxX: Double, maxY: Double) {
+        Self.bounds(for: keys)
+    }
+
+    /// Computes tight bounding box in key units for an arbitrary subset of keys (e.g., visible keys).
+    public static func bounds(for keys: [PhysicalKey]) -> (minX: Double, minY: Double, maxX: Double, maxY: Double) {
         var minX = Double.greatestFiniteMagnitude
         var minY = Double.greatestFiniteMagnitude
         var maxX = -Double.greatestFiniteMagnitude

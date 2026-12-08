@@ -59,17 +59,24 @@ enum LayerTheme {
 public struct HUDView: View {
     @ObservedObject var state: AppState
 
-    public static func preferredPanelSize(for layout: KeyboardLayout, scale: Double, showUnlockBanner: Bool = false) -> NSSize {
+    public static func preferredPanelSize(
+        for keys: [PhysicalKey],
+        scale: Double,
+        showHeader: Bool = true,
+        showUnlockBanner: Bool = false,
+        showBackgroundPanel: Bool = false
+    ) -> NSSize {
         let unit = 44.0 * scale
-        let b = layout.bounds
+        let b = KeyboardLayout.bounds(for: keys)
         let kbW = (b.maxX - b.minX) * unit
         let kbH = (b.maxY - b.minY) * unit
-        let padX = 28.0 * scale
-        let headerH = 38.0 * scale
+        let padX = (showBackgroundPanel ? 14.0 : 6.0) * scale
+        let padY = (showBackgroundPanel ? 12.0 : 6.0) * scale
+        let headerH = showHeader ? 30.0 * scale : 0.0
         let bannerH = showUnlockBanner ? 34.0 * scale : 0.0
-        let padBottom = 18.0 * scale
-        let width = max(520.0 * scale, kbW + padX * 2)
-        let height = kbH + headerH + bannerH + padBottom + 14.0 * scale
+        let spacing = (showHeader ? 6.0 : 0.0) * scale + (showUnlockBanner ? 6.0 : 0.0) * scale
+        let width = kbW + padX * 2
+        let height = kbH + headerH + bannerH + spacing + padY * 2
         return NSSize(width: ceil(width), height: ceil(height))
     }
 
@@ -84,12 +91,16 @@ public struct HUDView: View {
     public var body: some View {
         let unit = 44.0 * state.hudScale
         let keys = state.visibleKeys
-        let bounds = state.layout.bounds
+        let bounds = KeyboardLayout.bounds(for: keys)
         let canvasW = (bounds.maxX - bounds.minX) * unit
         let canvasH = (bounds.maxY - bounds.minY) * unit
+        let padX = (state.showBackgroundPanel ? 14.0 : 6.0) * state.hudScale
+        let padY = (state.showBackgroundPanel ? 12.0 : 6.0) * state.hudScale
 
-        VStack(spacing: 10 * state.hudScale) {
-            headerBar
+        VStack(spacing: 6 * state.hudScale) {
+            if state.showHeaderBar {
+                headerBar
+            }
 
             if state.vialUnlockState.isLocked {
                 vialUnlockBanner
@@ -106,7 +117,8 @@ public struct HUDView: View {
                         scale: state.hudScale,
                         layerAccent: activeAccent,
                         isBaseLayer: state.displayedLayer == state.tracker.defaultLayer,
-                        isVialUnlockHighlight: isUnlockKey
+                        isVialUnlockHighlight: isUnlockKey,
+                        standaloneKeycap: !state.showBackgroundPanel
                     )
                     .position(
                         x: (key.x - bounds.minX + key.width / 2.0) * unit,
@@ -123,25 +135,26 @@ public struct HUDView: View {
             }
             .frame(width: canvasW, height: canvasH, alignment: .topLeading)
         }
-        .padding(.horizontal, 16 * state.hudScale)
-        .padding(.top, 10 * state.hudScale)
-        .padding(.bottom, 14 * state.hudScale)
-        .background(
-            ZStack {
-                VisualEffectBackdrop(material: .hudWindow, blendingMode: .behindWindow)
-                Color.black.opacity(0.45)
-                LinearGradient(
-                    colors: [activeAccent.opacity(0.14), Color.clear],
-                    startPoint: .top,
-                    endPoint: .bottom
+        .padding(.horizontal, padX)
+        .padding(.vertical, padY)
+        .background {
+            if state.showBackgroundPanel {
+                ZStack {
+                    VisualEffectBackdrop(material: .hudWindow, blendingMode: .behindWindow)
+                    Color.black.opacity(0.45)
+                    LinearGradient(
+                        colors: [activeAccent.opacity(0.14), Color.clear],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 16 * state.hudScale, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16 * state.hudScale, style: .continuous)
+                        .strokeBorder(activeAccent.opacity(0.42), lineWidth: 1.2)
                 )
             }
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 16 * state.hudScale, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16 * state.hudScale, style: .continuous)
-                .strokeBorder(activeAccent.opacity(0.42), lineWidth: 1.2)
-        )
+        }
         .opacity(state.effectivePanelOpacity)
         .animation(.easeOut(duration: 0.12), value: state.displayedLayer)
         .animation(.easeOut(duration: 0.14), value: state.effectivePanelOpacity)
@@ -211,21 +224,26 @@ public struct HUDView: View {
     // MARK: - Header Bar
 
     private var headerBar: some View {
-        HStack(spacing: 10 * state.hudScale) {
-            // Connection indicator + device label
-            HStack(spacing: 6 * state.hudScale) {
+        let content = HStack(spacing: 8 * state.hudScale) {
+            // Connection indicator (+ device label in panel mode or error/demo states)
+            HStack(spacing: 5 * state.hudScale) {
                 Circle()
                     .fill(statusDotColor)
                     .frame(width: 7 * state.hudScale, height: 7 * state.hudScale)
                     .shadow(color: statusDotColor.opacity(0.8), radius: 3)
 
-                Text(statusTitle)
-                    .font(.system(size: 11 * state.hudScale, weight: .semibold, design: .rounded))
-                    .foregroundColor(.white.opacity(0.86))
-                    .lineLimit(1)
+                if state.showBackgroundPanel || shouldShowCompactStatusText {
+                    Text(statusTitle)
+                        .font(.system(size: 10.5 * state.hudScale, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.86))
+                        .lineLimit(1)
+                }
             }
+            .help(statusTitle)
 
-            Spacer(minLength: 6)
+            if state.showBackgroundPanel {
+                Spacer(minLength: 6)
+            }
 
             // Interactive layer pills
             HStack(spacing: 4 * state.hudScale) {
@@ -234,10 +252,12 @@ public struct HUDView: View {
                 }
             }
 
-            Spacer(minLength: 6)
+            if state.showBackgroundPanel {
+                Spacer(minLength: 6)
+            }
 
             // Compact action icons (only interactive when not click-through)
-            HStack(spacing: 6 * state.hudScale) {
+            HStack(spacing: 5 * state.hudScale) {
                 if state.isShiftActive {
                     Text("⇧ SHIFT")
                         .font(.system(size: 9 * state.hudScale, weight: .bold, design: .monospaced))
@@ -262,10 +282,10 @@ public struct HUDView: View {
                     state.isClickThrough.toggle()
                 } label: {
                     Image(systemName: state.isClickThrough ? "lock.fill" : "lock.open")
-                        .font(.system(size: 11 * state.hudScale, weight: .semibold))
-                        .foregroundColor(state.isClickThrough ? activeAccent : .white.opacity(0.65))
-                        .frame(width: 22 * state.hudScale, height: 22 * state.hudScale)
-                        .background(Color.white.opacity(0.08))
+                        .font(.system(size: 10.5 * state.hudScale, weight: .semibold))
+                        .foregroundColor(state.isClickThrough ? activeAccent : .white.opacity(0.72))
+                        .frame(width: 20 * state.hudScale, height: 20 * state.hudScale)
+                        .background(Color.white.opacity(0.10))
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -275,15 +295,41 @@ public struct HUDView: View {
                     state.hidClient.reloadKeymap()
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 10.5 * state.hudScale, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.65))
-                        .frame(width: 22 * state.hudScale, height: 22 * state.hudScale)
-                        .background(Color.white.opacity(0.08))
+                        .font(.system(size: 10 * state.hudScale, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.72))
+                        .frame(width: 20 * state.hudScale, height: 20 * state.hudScale)
+                        .background(Color.white.opacity(0.10))
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .help("Reload live keymap from Corne v4")
+                .help("Reload live keymap from keyboard")
             }
+        }
+
+        return Group {
+            if state.showBackgroundPanel {
+                content
+            } else {
+                content
+                    .padding(.horizontal, 9 * state.hudScale)
+                    .padding(.vertical, 4 * state.hudScale)
+                    .background(
+                        Capsule()
+                            .fill(Color(red: 0.08, green: 0.09, blue: 0.12).opacity(0.88))
+                    )
+                    .overlay(
+                        Capsule()
+                            .strokeBorder(activeAccent.opacity(0.45), lineWidth: 1.0)
+                    )
+                    .shadow(color: Color.black.opacity(0.42), radius: 5 * state.hudScale, y: 2 * state.hudScale)
+            }
+        }
+    }
+
+    private var shouldShowCompactStatusText: Bool {
+        switch state.connectionStatus {
+        case .connected: return false
+        default: return true
         }
     }
 
@@ -355,6 +401,7 @@ struct KeycapView: View {
     let layerAccent: Color
     let isBaseLayer: Bool
     var isVialUnlockHighlight: Bool = false
+    var standaloneKeycap: Bool = true
 
     private var isInherited: Bool { resolved.inheritedFromLayer != nil }
     private var isBlank: Bool { resolved.decoded.isNoOp }
@@ -429,10 +476,26 @@ struct KeycapView: View {
 
     private var backgroundColor: Color {
         if isVialUnlockHighlight {
-            return Color(red: 1.0, green: 0.74, blue: 0.20).opacity(0.88)
+            return Color(red: 1.0, green: 0.74, blue: 0.20).opacity(0.92)
         }
         if resolved.isPressed {
-            return layerAccent.opacity(0.88)
+            return layerAccent.opacity(0.92)
+        }
+        if standaloneKeycap {
+            let base = Color(red: 0.08, green: 0.09, blue: 0.12)
+            if resolved.isActiveLayerHold {
+                return layerAccent.opacity(0.42)
+            }
+            if isBlank {
+                return base.opacity(0.26)
+            }
+            if isInherited {
+                return base.opacity(0.62)
+            }
+            if !isBaseLayer {
+                return base.opacity(0.90)
+            }
+            return base.opacity(0.84)
         }
         if resolved.isActiveLayerHold {
             return layerAccent.opacity(0.32)
@@ -461,15 +524,15 @@ struct KeycapView: View {
             return layerAccent
         }
         if isBlank {
-            return Color.white.opacity(0.06)
+            return Color.white.opacity(standaloneKeycap ? 0.12 : 0.06)
         }
         if isInherited {
-            return Color.white.opacity(0.10)
+            return Color.white.opacity(standaloneKeycap ? 0.16 : 0.10)
         }
         if !isBaseLayer {
-            return layerAccent.opacity(0.55)
+            return layerAccent.opacity(standaloneKeycap ? 0.70 : 0.55)
         }
-        return Color.white.opacity(0.20)
+        return Color.white.opacity(standaloneKeycap ? 0.24 : 0.20)
     }
 
     private func primaryTextColor(categoryColor: Color) -> Color {
