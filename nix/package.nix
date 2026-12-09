@@ -14,6 +14,7 @@ stdenv.mkDerivation (finalAttrs: {
     root = ./..;
     fileset = lib.fileset.unions [
       ../Package.swift
+      ../Resources
       ../Sources
       ../Tests
     ];
@@ -60,6 +61,7 @@ stdenv.mkDerivation (finalAttrs: {
 
     mkdir -p "$appDir/Contents/MacOS" "$appDir/Contents/Resources" "$out/bin"
     cp "$binPath/CorneViz" "$appDir/Contents/MacOS/CorneViz"
+    cp Resources/AppIcon.icns "$appDir/Contents/Resources/AppIcon.icns"
 
     cat > "$appDir/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -70,6 +72,8 @@ stdenv.mkDerivation (finalAttrs: {
     <string>en</string>
     <key>CFBundleExecutable</key>
     <string>CorneViz</string>
+    <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>com.corneviz.hud</string>
     <key>CFBundleInfoDictionaryVersion</key>
