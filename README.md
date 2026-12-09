@@ -27,7 +27,7 @@ CorneViz talks directly to your keyboard's stock VIA / Vial Raw HID interface (`
 ### Option 1: Nix Flake (`nix-darwin` / Home Manager / `nix run`)
 Run directly:
 ```bash
-nix run github:ryanswart/corne-viz
+nix run github:ryanswrt/corne-viz
 ```
 
 Build locally (produces both `result/Applications/CorneViz.app` and `result/bin/corne-viz`):
@@ -40,7 +40,7 @@ Add to your `nix-darwin` or Home Manager flake:
 ```nix
 {
   inputs = {
-    corne-viz.url = "github:ryanswart/corne-viz";
+    corne-viz.url = "github:ryanswrt/corne-viz";
   };
 
   # In your darwinConfigurations / homeConfigurations:

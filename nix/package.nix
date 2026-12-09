@@ -99,7 +99,7 @@ EOF
 
   meta = {
     description = "Zero-flash floating macOS layer HUD for Corne v4 and Vial/VIA QMK keyboards";
-    homepage = "https://github.com/ryanswart/corne-viz";
+    homepage = "https://github.com/ryanswrt/corne-viz";
     license = lib.licenses.mit;
     platforms = lib.platforms.darwin;
     mainProgram = "corne-viz";
